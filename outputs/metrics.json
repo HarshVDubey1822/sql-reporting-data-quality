@@ -1,0 +1,222 @@
+{
+  "dataset": {
+    "name": "NYC 311 Service Requests",
+    "rows": 323686,
+    "columns": 11,
+    "window": "2026-09-01 to 2026-09-30",
+    "source": "https://data.cityofnewyork.us/resource/erm2-nwe9",
+    "licence": "NYC Open Data, published by the City of New York for public use"
+  },
+  "data_quality": {
+    "raw_rows": 323686,
+    "duplicate_rows": 0,
+    "missing_created_date": 0,
+    "created_outside_window": 0,
+    "missing_closed_date": 16704,
+    "closed_before_created": 213,
+    "borough_unspecified": 396,
+    "missing_complaint_type": 0,
+    "invalid_coordinates": 5626,
+    "clean_rows": 323686,
+    "rejected_rows": 0,
+    "rejected_share_pct": 0.0,
+    "rows_with_any_flag": 22006,
+    "rows_with_any_flag_pct": 6.8
+  },
+  "clean": {
+    "rows": 323686,
+    "closed_share_pct": 94.21,
+    "median_resolution_hours": 6.68,
+    "mean_resolution_hours": 118.81,
+    "resolutions_over_30_days": 13607,
+    "valid_coordinate_share_pct": 98.26
+  },
+  "by_complaint_type": [
+    {
+      "group": "Illegal Parking",
+      "requests": 53276,
+      "closed": 53274,
+      "median_hours": 1.67
+    },
+    {
+      "group": "Noise - Residential",
+      "requests": 31602,
+      "closed": 31601,
+      "median_hours": 1.17
+    },
+    {
+      "group": "Noise - Street/Sidewalk",
+      "requests": 19039,
+      "closed": 19039,
+      "median_hours": 1.03
+    },
+    {
+      "group": "Blocked Driveway",
+      "requests": 16331,
+      "closed": 16331,
+      "median_hours": 1.73
+    },
+    {
+      "group": "UNSANITARY CONDITION",
+      "requests": 14168,
+      "closed": 13551,
+      "median_hours": 202.66
+    },
+    {
+      "group": "Street Condition",
+      "requests": 8027,
+      "closed": 7592,
+      "median_hours": 41.54
+    },
+    {
+      "group": "Dirty Condition",
+      "requests": 6962,
+      "closed": 6877,
+      "median_hours": 50.78
+    },
+    {
+      "group": "PAINT/PLASTER",
+      "requests": 6590,
+      "closed": 6460,
+      "median_hours": 170.14
+    },
+    {
+      "group": "PLUMBING",
+      "requests": 6581,
+      "closed": 6266,
+      "median_hours": 180.61
+    },
+    {
+      "group": "Abandoned Vehicle",
+      "requests": 6476,
+      "closed": 6476,
+      "median_hours": 2.39
+    },
+    {
+      "group": "Damaged Tree",
+      "requests": 6089,
+      "closed": 4259,
+      "median_hours": 50.32
+    },
+    {
+      "group": "Noise",
+      "requests": 5915,
+      "closed": 5887,
+      "median_hours": 68.82
+    },
+    {
+      "group": "Noise - Commercial",
+      "requests": 5874,
+      "closed": 5874,
+      "median_hours": 0.91
+    },
+    {
+      "group": "Noise - Vehicle",
+      "requests": 5414,
+      "closed": 5414,
+      "median_hours": 0.89
+    },
+    {
+      "group": "Water Maintenance",
+      "requests": 5381,
+      "closed": 5180,
+      "median_hours": 11.51
+    },
+    {
+      "group": "Encampment",
+      "requests": 5372,
+      "closed": 5058,
+      "median_hours": 2.25
+    },
+    {
+      "group": "HEAT/HOT WATER",
+      "requests": 4862,
+      "closed": 4575,
+      "median_hours": 34.44
+    },
+    {
+      "group": "WATER LEAK",
+      "requests": 4821,
+      "closed": 4679,
+      "median_hours": 198.58
+    },
+    {
+      "group": "DOOR/WINDOW",
+      "requests": 4569,
+      "closed": 4390,
+      "median_hours": 217.73
+    },
+    {
+      "group": "Street Light Condition",
+      "requests": 4489,
+      "closed": 3601,
+      "median_hours": 239.13
+    }
+  ],
+  "by_borough": [
+    {
+      "group": "BROOKLYN",
+      "requests": 105719
+    },
+    {
+      "group": "QUEENS",
+      "requests": 80456
+    },
+    {
+      "group": "MANHATTAN",
+      "requests": 65018
+    },
+    {
+      "group": "BRONX",
+      "requests": 59219
+    },
+    {
+      "group": "STATEN ISLAND",
+      "requests": 12878
+    },
+    {
+      "group": "nan",
+      "requests": 396
+    }
+  ],
+  "by_day_of_week": [
+    {
+      "group": "Monday",
+      "requests": 44697
+    },
+    {
+      "group": "Tuesday",
+      "requests": 55069
+    },
+    {
+      "group": "Wednesday",
+      "requests": 55940
+    },
+    {
+      "group": "Thursday",
+      "requests": 43974
+    },
+    {
+      "group": "Friday",
+      "requests": 45220
+    },
+    {
+      "group": "Saturday",
+      "requests": 40621
+    },
+    {
+      "group": "Sunday",
+      "requests": 38165
+    }
+  ],
+  "sql_checks": {
+    "duplicate_rows_match": true,
+    "missing_closed_match": true,
+    "closed_before_created_match": true,
+    "borough_unspecified_match": true,
+    "invalid_coordinates_match": true,
+    "clean_rows_match": true,
+    "median_resolution_matches": true,
+    "borough_counts_match": true
+  }
+}
