@@ -1,29 +1,8 @@
 # SQL Reporting Layer and Data Quality Audit
 
-**Personal practice project on public data.** Not client work and not employment. This is the work a BI analyst does before any dashboard: take an operational feed that nobody controls, prove how dirty it is, write down every cleaning rule, and publish a reporting table that someone can trust.
+Personal practice project on public data. Not client work, not employment.
 
-## Problem
-
-NYC's 311 feed is real operational data: citizens file requests, agencies close them, and the record is edited along the way. Loaded straight into a dashboard it produces wrong numbers: duplicate request ids inflate counts, close dates before creation dates produce negative resolution times, missing boroughs disappear from maps, and invalid coordinates silently break geography. The question: how much of the feed is unusable, what exactly is wrong with it, and what does a defensible reporting layer look like?
-
-## Data
-
-- **Dataset:** NYC 311 Service Requests, all 323,686 requests created between 1 and 30 September 2026.
-- **Source:** <https://data.cityofnewyork.us/resource/erm2-nwe9>, NYC Open Data.
-- **Extract:** 11 columns (`unique_key`, `created_date`, `closed_date`, `agency`, `complaint_type`, `descriptor`, `borough`, `status`, `latitude`, `longitude`, `incident_zip`), pulled with a fixed filter so the numbers repeat.
-- **Licence:** NYC Open Data, published by the City of New York for public use.
-
-The raw CSV (about 56 MB) is not committed. `python fetch_data.py` re-pulls the same month. The feed is live, so a later pull will differ slightly: records get edited and closed after the fact.
-
-## Approach
-
-1. **Profile before cleaning.** Eight checks run against the raw extract, each counted and reported: duplicate request ids, missing created date, created date outside the month, missing close date, close date before created date, borough missing or "Unspecified", missing complaint type, coordinates missing or outside New York's bounding box.
-2. **Write the rules down.** A row reaches the reporting table only if it has a unique request id, a created date inside the month, and a complaint type. Duplicates keep the first row by created date. Borough is trimmed and upper-cased, and "Unspecified" becomes null instead of pretending to be a place. In this extract the row rules removed nothing, which is why the report says so plainly instead of claiming a cleaning triumph.
-3. **Derive, do not overwrite.** `resolution_hours` is created-to-closed in hours, and set to null when it is negative rather than deleted, so the row still counts in volume.
-4. **Build the reporting layer in SQL.** `queries.sql` holds the audit, the clean-table rule, the median resolution per complaint type (a window-function median, because SQLite has no `MEDIAN()`), and the borough and agency summaries.
-5. **Check the SQL against the pandas pipeline.** The script fails if the two disagree; all 8 checks pass.
-
-## Data-quality checklist
+Eight checks, run before any cleaning, on one month of NYC's 311 feed:
 
 | Check | Rows affected | Share of extract | What the rule does |
 | --- | --- | --- | --- |
@@ -36,45 +15,49 @@ The raw CSV (about 56 MB) is not committed. `python fetch_data.py` re-pulls the 
 | Missing created date | 0 | 0.0% | Dropped |
 | Missing complaint type | 0 | 0.0% | Dropped |
 
-**Result: 323,686 clean rows and no rows dropped.** This extract had no duplicate ids, no missing created dates and no missing complaint types, so the cleaning work is flagging and normalising rather than deleting: 22,006 rows (6.8%) carry at least one flag, and each flag is named in the table above.
+323,686 clean rows, no rows dropped. That's the result and it's worth saying plainly: this month of the feed had no duplicate ids, no missing created dates and no missing complaint types. The work here was flagging and normalising, not deleting. 22,006 rows (6.8%) carry at least one flag, and each one is named above.
 
-## Findings
+## What that means for the report
 
-- **Nothing is deleted, and that is a finding in itself.** 323,686 of 323,686 rows pass every rule; 22,006 rows (6.8%) need a flag instead. The damage is in the fields, not the row count: 16,704 requests are still open, 5,626 have no usable coordinates, 213 carry an impossible close date and 396 name no borough.
-- **94.2% of clean requests are closed** at the time of the extract. Median resolution is 6.7 hours, mean 118.8 hours, so the average is dragged up by a long tail: 13,607 closed requests took more than 30 days.
-- **Resolution time depends on the complaint type, not on the city as a whole.** Illegal Parking is the most common type with 53,276 requests. Among types with 500+ requests, Food Establishment is slowest at a median of 1439 hours, Vendor Enforcement fastest at 0 hours.
-- **Volume is concentrated.** Brooklyn files the most requests, 105,719 of the clean rows.
-- **Coordinate quality is good where it exists:** 98.3% of clean rows carry usable coordinates, so a map built from this table is defensible, and 1.7% of rows should be shown as "no location" rather than plotted.
+The damage sits in the fields, not the row count. 16,704 requests are still open, 5,626 have no usable coordinates, 213 carry a close date before their created date, and 396 name no borough.
 
-## Limits
+94.2% of clean requests were closed when I pulled the extract. Median resolution is 6.7 hours and the mean is 118.8 hours, which tells you what the distribution looks like without a chart: a long tail drags the mean up. 13,607 closed requests took more than 30 days.
 
-- **One month, one city.** September 2026 only. Seasonality, agency changes and year-on-year comparisons are out of scope.
-- **Live feed.** Re-running `fetch_data.py` later returns edited records: requests closed after the extract will now show a close date. The counts in this README belong to the extract described in `data/README.md`.
-- **Cleaning rules are choices, not truths.** Setting a negative resolution to null rather than deleting the row is right for counting volume, but it is a choice; the rules are written down so they can be argued with.
-- **Resolution hours are not effort.** A request can be closed administratively without work being done, and the feed has no SLA, priority or outcome field.
-- **No join to population or geography.** Comparing boroughs by raw counts says nothing about rates per resident, which would need a second dataset.
+Resolution time follows the complaint type much more than it follows the city as a whole. Illegal Parking is the most common type, 53,276 requests. Among types with 500+ requests, Food Establishment is slowest at a median of 1439 hours and Vendor Enforcement fastest at 0 hours.
 
-## Files
+Volume concentrates in Brooklyn, which files 105,719 of the clean rows.
 
-| File | What it is |
-| --- | --- |
-| `fetch_data.py` | Re-pulls the September 2026 extract and prints its SHA-256 |
-| `analysis.py` | Profiles the feed, applies the rules, draws the charts, builds the dashboard and writes this README |
-| `queries.sql` | The six SQL queries: audit, clean-row rule, median resolution, borough and agency summaries |
-| `charts/01-data-quality-checks.png`, `02-field-completeness.png`, `03-median-resolution-by-complaint-type.png`, `04-daily-volume-by-borough.png` | The four static charts |
-| `dashboard.html` | Self-contained interactive dashboard (Chart.js embedded, works offline) |
-| `outputs/metrics.json` | Every number in this README, machine-readable |
-| `explainer.md` | 150-word spoken walkthrough for an interview |
+Coordinates are good where they exist: 98.3% of clean rows carry usable ones, so a map built on this table is defensible. The other 1.7% should be shown as "no location" rather than plotted at zero.
 
-## Reproduce
+## The extract
+
+NYC 311 Service Requests, every request created between 1 and 30 September 2026: 323,686 of them, from <https://data.cityofnewyork.us/resource/erm2-nwe9>. I pulled 11 columns (`unique_key`, `created_date`, `closed_date`, `agency`, `complaint_type`, `descriptor`, `borough`, `status`, `latitude`, `longitude`, `incident_zip`) with a fixed filter so the numbers repeat. Published by the City of New York for public use.
+
+The raw CSV is about 56 MB and isn't committed; `python fetch_data.py` re-pulls the same month. The feed is live, so a later pull will differ at the edges as records get edited and closed.
+
+## How the layer is built
+
+A row reaches the reporting table only if it has a unique request id, a created date inside the month, and a complaint type. Duplicates keep the first row by created date. Borough is trimmed and upper-cased, and "Unspecified" becomes null rather than pretending to be a place.
+
+`resolution_hours` is created-to-closed in hours, and set to null when it's negative instead of dropping the row, so the request still counts in volume.
+
+`queries.sql` holds the audit, the clean-table rule, the median resolution per complaint type (a window-function median, since SQLite has no `MEDIAN()`), and the borough and agency summaries. The pandas pipeline and the SQL are compared and the script fails on a mismatch. All 8 checks pass.
 
 ```bash
 python fetch_data.py
 python analysis.py
 ```
 
-Python 3.10+ with pandas, numpy and matplotlib; the SQL runs on SQLite through the standard library. `analysis.py` stops with an assertion error if the SQL and pandas numbers disagree.
+Python 3.10+ with pandas, numpy and matplotlib; the SQL runs on SQLite through the standard library. `analysis.py` writes the four charts, `dashboard.html` and this README from `outputs/metrics.json`. The dashboard shows the clean table only and opens offline, with borough and agency filters over the same aggregates. `explainer.md` is a 150-word walkthrough.
 
-## Dashboard
+## Limits
 
-`dashboard.html` embeds Chart.js and opens with no network. It shows the clean table only: the borough and agency filters recompute the tiles and charts from the same aggregates as `outputs/metrics.json`.
+One month, one city. September 2026 only, so seasonality, agency changes and year-on-year comparisons are out of scope.
+
+The feed is live. Run `fetch_data.py` later and you get edited records: requests closed after my extract will now show a close date. The counts above belong to the extract described in `data/README.md`.
+
+The cleaning rules are choices, not truths. Nulling a negative resolution rather than deleting the row is right for counting volume, but it is a choice, and it's written down so someone can argue with it.
+
+Resolution hours aren't effort. A request can be closed administratively with no work done, and the feed carries no SLA, priority or outcome field.
+
+No join to population or geography. Comparing boroughs by raw counts says nothing about rates per resident; that needs a second dataset.
